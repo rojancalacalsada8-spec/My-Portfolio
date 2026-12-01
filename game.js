@@ -13,40 +13,43 @@ document.addEventListener("DOMContentLoaded", () => {
     const GRAVITY_MS2 = 9.81;
     const PIXELS_PER_METER = 100; // 1 meter = 100px -> 981 px/s^2
     const GRAVITY = GRAVITY_MS2 * PIXELS_PER_METER;
-    const BOUNCE = 0.25;
+    const BOUNCE = 0.2;
     const FRICTION = 0.85;
 
     // Console & Game State
     let isSlotOpen = false;
     let insertedDisc = null;
-    let activeDrag = null;
 
     // Shelf resting coordinates inside #game-arena (820 x 760)
     // Bookshelf is at right: 25px (left: 515px, width: 280px), bottom: 20px (top: 410px, height: 330px)
     // Top shelf floor: y = 569px | Bottom shelf floor: y = 727px
-    const initialShelfLayouts = {
-        "dvd-rubiks":  { x: 534, y: 437 }, // Top shelf left (vertical)
-        "dvd-martial": { x: 578, y: 535 }, // Top shelf middle (flat)
-        "dvd-games":   { x: 532, y: 691 }, // Bottom shelf left (flat)
-        "dvd-math":    { x: 676, y: 595 }, // Bottom shelf middle (vertical)
-        "dvd-coding":  { x: 726, y: 595 }  // Bottom shelf right (vertical)
+    const initialLayouts = {
+        "movable-rubiks": { x: 722, y: 515 }, // Top shelf right corner
+        "dvd-math":       { x: 527, y: 457 }, // Top stack (top)
+        "dvd-rubiks":     { x: 527, y: 493 }, // Top stack (middle)
+        "dvd-martial":    { x: 527, y: 529 }, // Top stack (bottom, on top shelf floor y=565)
+        "dvd-coding":     { x: 527, y: 649 }, // Bottom-left stack (top)
+        "dvd-games":      { x: 527, y: 685 }, // Bottom-left stack (bottom, on bottom floor y=723)
+        "dvd-mystery":    { x: 657, y: 685 }  // Bottom-right ??? DVD (on bottom floor y=723)
     };
 
-    // Static solid platforms so DVDs rest on shelf ledges & console without falling through
+    // Static solid platforms so physics bodies rest on shelf ledges & console
     const platforms = [
-        { x: 525, y: 569, w: 260, h: 12 }, // Bookshelf middle divider
-        { x: 525, y: 727, w: 260, h: 13 }, // Bookshelf bottom floor
+        { x: 525, y: 565, w: 260, h: 16 }, // Bookshelf middle divider
+        { x: 525, y: 723, w: 260, h: 17 }, // Bookshelf bottom floor
         { x: 25,  y: 605, w: 390, h: 135 } // Console top surface
     ];
 
-    // Initialize DVD Physics Objects
-    const discs = Array.from(document.querySelectorAll(".dvd-case")).map((el) => {
-        const start = initialShelfLayouts[el.id] || { x: 450, y: 450 };
-        const disc = {
+    // Collect both DVDs and the movable Rubik's Cube into one physics body list
+    const bodies = Array.from(document.querySelectorAll(".dvd-case, .physics-prop")).map((el) => {
+        const start = initialLayouts[el.id] || { x: 450, y: 450 };
+        const isDisc = el.classList.contains("dvd-case");
+        const body = {
             el,
             id: el.id,
-            link: el.dataset.link,
-            title: el.dataset.title,
+            isDisc,
+            link: el.dataset.link || "",
+            title: el.dataset.title || "Rubik's Cube",
             x: start.x,
             y: start.y,
             vx: 0,
@@ -54,17 +57,18 @@ document.addEventListener("DOMContentLoaded", () => {
             width: el.offsetWidth,
             height: el.offsetHeight,
             isDragging: false,
-            isInserted: false,
-            restingOnShelf: true
+            isInserted: false
         };
-        updateDiscPosition(disc);
-        setupDragHandlers(disc);
-        return disc;
+        updateBodyPosition(body);
+        setupDragHandlers(body);
+        return body;
     });
 
-    function updateDiscPosition(disc) {
-        disc.el.style.left = `${disc.x}px`;
-        disc.el.style.top = `${disc.y}px`;
+    const discs = bodies.filter((b) => b.isDisc);
+
+    function updateBodyPosition(body) {
+        body.el.style.left = `${body.x}px`;
+        body.el.style.top = `${body.y}px`;
     }
 
     // Console: OPEN / CLOSE Button
@@ -98,7 +102,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         if (isSlotOpen) {
-            // Automatically close tray when starting playback
             isSlotOpen = false;
             updateSlotUI();
         }
@@ -116,14 +119,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         disc.isInserted = false;
         disc.el.classList.remove("inserted");
-        // Pop out just above the console
         disc.x = 120;
         disc.y = 530;
         disc.vx = 60;
         disc.vy = -180;
-        updateDiscPosition(disc);
+        updateBodyPosition(disc);
 
-        // Reset monitor screen
         hobbyIframe.style.display = "none";
         hobbyIframe.src = "";
         monitorPlaceholder.style.display = "block";
@@ -134,29 +135,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Drag & Drop (Mouse + Touch)
-    function setupDragHandlers(disc) {
+    function setupDragHandlers(body) {
         let offsetX = 0;
         let offsetY = 0;
 
         const onPointerDown = (e) => {
-            if (disc.isInserted) return;
+            if (body.isInserted) return;
             e.preventDefault();
             const arenaRect = arena.getBoundingClientRect();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
 
-            disc.isDragging = true;
-            disc.restingOnShelf = false;
-            disc.vx = 0;
-            disc.vy = 0;
-            activeDrag = disc;
+            body.isDragging = true;
+            body.vx = 0;
+            body.vy = 0;
 
-            offsetX = clientX - arenaRect.left - disc.x;
-            offsetY = clientY - arenaRect.top - disc.y;
+            offsetX = clientX - arenaRect.left - body.x;
+            offsetY = clientY - arenaRect.top - body.y;
         };
 
         const onPointerMove = (e) => {
-            if (!disc.isDragging) return;
+            if (!body.isDragging) return;
             e.preventDefault();
             const arenaRect = arena.getBoundingClientRect();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -165,31 +164,29 @@ document.addEventListener("DOMContentLoaded", () => {
             let newX = clientX - arenaRect.left - offsetX;
             let newY = clientY - arenaRect.top - offsetY;
 
-            // Enforce outer arena borders while dragging
-            const maxX = arena.clientWidth - disc.width;
-            const maxY = arena.clientHeight - disc.height;
-            disc.x = Math.max(0, Math.min(newX, maxX));
-            disc.y = Math.max(0, Math.min(newY, maxY));
+            const maxX = arena.clientWidth - body.width;
+            const maxY = arena.clientHeight - body.height;
+            body.x = Math.max(0, Math.min(newX, maxX));
+            body.y = Math.max(0, Math.min(newY, maxY));
 
-            updateDiscPosition(disc);
+            updateBodyPosition(body);
         };
 
         const onPointerUp = () => {
-            if (!disc.isDragging) return;
-            disc.isDragging = false;
-            activeDrag = null;
+            if (!body.isDragging) return;
+            body.isDragging = false;
 
-            // Check if dropped inside the console slot while OPEN
-            if (isSlotOpen && !insertedDisc && isOverlappingSlot(disc)) {
-                insertDiscIntoConsole(disc);
+            // Only DVDs can be inserted into the console slot
+            if (body.isDisc && isSlotOpen && !insertedDisc && isOverlappingSlot(body)) {
+                insertDiscIntoConsole(body);
             }
         };
 
-        disc.el.addEventListener("mousedown", onPointerDown);
+        body.el.addEventListener("mousedown", onPointerDown);
         window.addEventListener("mousemove", onPointerMove);
         window.addEventListener("mouseup", onPointerUp);
 
-        disc.el.addEventListener("touchstart", onPointerDown, { passive: false });
+        body.el.addEventListener("touchstart", onPointerDown, { passive: false });
         window.addEventListener("touchmove", onPointerMove, { passive: false });
         window.addEventListener("touchend", onPointerUp);
     }
@@ -225,7 +222,77 @@ document.addEventListener("DOMContentLoaded", () => {
         updateSlotUI();
     }
 
-    // Physics Simulation Loop (9.81 m/s^2 Gravity + Border Collisions)
+    // Resolve AABB collision between two active bodies so DVDs & cube stack cleanly
+    function resolveBodyCollision(a, b) {
+        const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+        const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+
+        if (overlapX <= 0 || overlapY <= 0) return;
+
+        if (overlapY < overlapX) {
+            // Vertical collision (stacking on top/bottom)
+            const aIsAbove = a.y + a.height / 2 < b.y + b.height / 2;
+            if (aIsAbove) {
+                if (a.isDragging) {
+                    b.y = a.y + a.height;
+                    b.vy = 0;
+                } else if (b.isDragging) {
+                    a.y = b.y - a.height;
+                    a.vy = 0;
+                } else {
+                    const share = overlapY / 2;
+                    a.y -= share;
+                    b.y += share;
+                    if (a.vy > 0) {
+                        a.vy = Math.abs(a.vy) < 40 ? 0 : -a.vy * BOUNCE;
+                        a.vx *= FRICTION;
+                    }
+                    if (b.vy < 0) b.vy = 0;
+                }
+            } else {
+                if (b.isDragging) {
+                    a.y = b.y + b.height;
+                    a.vy = 0;
+                } else if (a.isDragging) {
+                    b.y = a.y - b.height;
+                    b.vy = 0;
+                } else {
+                    const share = overlapY / 2;
+                    b.y -= share;
+                    a.y += share;
+                    if (b.vy > 0) {
+                        b.vy = Math.abs(b.vy) < 40 ? 0 : -b.vy * BOUNCE;
+                        b.vx *= FRICTION;
+                    }
+                    if (a.vy < 0) a.vy = 0;
+                }
+            }
+        } else {
+            // Horizontal collision (side-by-side bump)
+            const aIsLeft = a.x + a.width / 2 < b.x + b.width / 2;
+            if (a.isDragging) {
+                b.x = aIsLeft ? a.x + a.width : a.x - b.width;
+                b.vx = 0;
+            } else if (b.isDragging) {
+                a.x = aIsLeft ? b.x - a.width : b.x + b.width;
+                a.vx = 0;
+            } else {
+                const share = overlapX / 2;
+                if (aIsLeft) {
+                    a.x -= share;
+                    b.x += share;
+                } else {
+                    a.x += share;
+                    b.x -= share;
+                }
+                const avgVx = (a.vx + b.vx) * 0.5;
+                a.vx = avgVx * FRICTION;
+                b.vx = avgVx * FRICTION;
+            }
+        }
+    }
+
+    // Physics Simulation Loop (9.81 m/s^2 Gravity + Borders + Stacking Collisions)
     let lastTimestamp = performance.now();
 
     function physicsLoop(now) {
@@ -235,60 +302,75 @@ document.addEventListener("DOMContentLoaded", () => {
         const arenaW = arena.clientWidth;
         const arenaH = arena.clientHeight;
 
-        discs.forEach((disc) => {
-            if (disc.isDragging || disc.isInserted) return;
+        bodies.forEach((body) => {
+            if (body.isDragging || body.isInserted) return;
 
-            const prevY = disc.y;
+            const prevY = body.y;
 
             // Apply Gravity (9.81 m/s^2)
-            disc.vy += GRAVITY * dt;
-            disc.x += disc.vx * dt;
-            disc.y += disc.vy * dt;
+            body.vy += GRAVITY * dt;
+            body.x += body.vx * dt;
+            body.y += body.vy * dt;
 
             // Left & Right Arena Borders
-            if (disc.x < 0) {
-                disc.x = 0;
-                disc.vx = -disc.vx * BOUNCE;
-            } else if (disc.x + disc.width > arenaW) {
-                disc.x = arenaW - disc.width;
-                disc.vx = -disc.vx * BOUNCE;
+            if (body.x < 0) {
+                body.x = 0;
+                body.vx = -body.vx * BOUNCE;
+            } else if (body.x + body.width > arenaW) {
+                body.x = arenaW - body.width;
+                body.vx = -body.vx * BOUNCE;
             }
 
             // Top Arena Border
-            if (disc.y < 0) {
-                disc.y = 0;
-                disc.vy = 0;
+            if (body.y < 0) {
+                body.y = 0;
+                body.vy = 0;
             }
 
             // Solid Platforms (Shelf Ledges & Console Top)
             platforms.forEach((plat) => {
-                const withinX = disc.x + disc.width > plat.x + 4 && disc.x < plat.x + plat.w - 4;
-                const wasAbove = prevY + disc.height <= plat.y + 8;
-                const nowBelow = disc.y + disc.height >= plat.y;
+                const withinX = body.x + body.width > plat.x + 4 && body.x < plat.x + plat.w - 4;
+                const wasAbove = prevY + body.height <= plat.y + 10;
+                const nowBelow = body.y + body.height >= plat.y;
 
-                if (withinX && wasAbove && nowBelow && disc.vy >= 0) {
-                    disc.y = plat.y - disc.height;
-                    if (Math.abs(disc.vy) < 40) {
-                        disc.vy = 0;
+                if (withinX && wasAbove && nowBelow && body.vy >= 0) {
+                    body.y = plat.y - body.height;
+                    if (Math.abs(body.vy) < 40) {
+                        body.vy = 0;
                     } else {
-                        disc.vy = -disc.vy * BOUNCE;
+                        body.vy = -body.vy * BOUNCE;
                     }
-                    disc.vx *= FRICTION;
+                    body.vx *= FRICTION;
                 }
             });
 
             // Bottom Arena Border (Floor)
-            if (disc.y + disc.height > arenaH) {
-                disc.y = arenaH - disc.height;
-                if (Math.abs(disc.vy) < 40) {
-                    disc.vy = 0;
+            if (body.y + body.height > arenaH) {
+                body.y = arenaH - body.height;
+                if (Math.abs(body.vy) < 40) {
+                    body.vy = 0;
                 } else {
-                    disc.vy = -disc.vy * BOUNCE;
+                    body.vy = -body.vy * BOUNCE;
                 }
-                disc.vx *= FRICTION;
+                body.vx *= FRICTION;
             }
+        });
 
-            updateDiscPosition(disc);
+        // Pairwise collisions so DVDs & the Rubik's Cube touch and stack on each other
+        const activeBodies = bodies.filter((b) => !b.isInserted);
+        for (let iteration = 0; iteration < 3; iteration++) {
+            for (let i = 0; i < activeBodies.length; i++) {
+                for (let j = i + 1; j < activeBodies.length; j++) {
+                    resolveBodyCollision(activeBodies[i], activeBodies[j]);
+                }
+            }
+        }
+
+        // Re-clamp inside arena borders after collision push-outs
+        activeBodies.forEach((body) => {
+            body.x = Math.max(0, Math.min(body.x, arenaW - body.width));
+            body.y = Math.max(0, Math.min(body.y, arenaH - body.height));
+            updateBodyPosition(body);
         });
 
         requestAnimationFrame(physicsLoop);

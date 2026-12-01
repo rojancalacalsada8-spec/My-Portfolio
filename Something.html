@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <main>
+      <p>
+        <a href="lll.mp4" id="rickroll-link">Do not click here</a>
+      </p>
+
+      <div id="rickroll-container" hidden>
+        <video id="rickroll-video" src="lll.mp4" controls style="width: 550px"></video>
+      </div>
+    </main>
+
+    <script>
+      const link = document.getElementById("rickroll-link");
+      const container = document.getElementById("rickroll-container");
+      const video = document.getElementById("rickroll-video");
+
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        container.hidden = false;
+        video.play();
+      });
+    </script>
+  </body>
+</html>

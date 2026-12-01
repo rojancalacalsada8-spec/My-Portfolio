@@ -137,7 +137,7 @@
             <section class="Game" id="hobbies-game">
                 <h2><strong>Hobbies &amp; Interests</strong></h2>
                 <p class="game-instructions">
-                    <strong>How to Play:</strong> Press <strong>OPEN/CLOSE</strong> on the console to open the DVD tray, drag a hobby case from the shelf into the slot, and press <strong>START</strong> to load it on the monitor!
+                    <strong>How to Play:</strong> Drag the Rubik's Cube or hobby DVDs around (DVDs stack on each other!). Press <strong>OPEN/CLOSE</strong> to open the slot, drop a DVD inside, and press <strong>START</strong> to play!
                 </p>
 
                 <div id="game-arena">
@@ -177,33 +177,36 @@
 
                     <!-- Wooden Bookshelf -->
                     <div id="bookshelf">
-                        <div class="shelf-compartment top-shelf">
-                            <!-- Decorative Rubik's Cube -->
-                            <div class="mini-rubiks" title="Rubik's Cube Decor">
-                                <span style="background:#ef4444"></span><span style="background:#3b82f6"></span><span style="background:#eab308"></span>
-                                <span style="background:#ffffff"></span><span style="background:#22c55e"></span><span style="background:#f97316"></span>
-                                <span style="background:#3b82f6"></span><span style="background:#eab308"></span><span style="background:#ef4444"></span>
-                            </div>
-                        </div>
+                        <div class="shelf-compartment top-shelf"></div>
                         <div class="shelf-divider"></div>
                         <div class="shelf-compartment bottom-shelf"></div>
                     </div>
 
-                    <!-- 5 Draggable Physics DVD Cases -->
+                    <!-- Movable Physics Rubik's Cube -->
+                    <div class="physics-prop mini-rubiks" id="movable-rubiks" title="Drag me!">
+                        <span style="background:#ef4444"></span><span style="background:#3b82f6"></span><span style="background:#eab308"></span>
+                        <span style="background:#ffffff"></span><span style="background:#22c55e"></span><span style="background:#f97316"></span>
+                        <span style="background:#3b82f6"></span><span style="background:#eab308"></span><span style="background:#ef4444"></span>
+                    </div>
+
+                    <!-- 6 Draggable Physics DVD Cases -->
+                    <div class="dvd-case" id="dvd-math" data-link="Math.html" data-title="Mathematics">
+                        <span>Mathematics</span>
+                    </div>
                     <div class="dvd-case" id="dvd-rubiks" data-link="Rubik's Cube.html" data-title="Rubiks Cube">
                         <span>Rubiks Cube</span>
                     </div>
                     <div class="dvd-case" id="dvd-martial" data-link="MartialArt.html" data-title="Martial Arts">
                         <span>Martial Arts</span>
                     </div>
+                    <div class="dvd-case" id="dvd-coding" data-link="Coding.html" data-title="CODING">
+                        <span>CODING</span>
+                    </div>
                     <div class="dvd-case" id="dvd-games" data-link="PlayGames.html" data-title="Games">
                         <span>Games</span>
                     </div>
-                    <div class="dvd-case" id="dvd-math" data-link="Math.html" data-title="Mathematics">
-                        <span>Mathematics</span>
-                    </div>
-                    <div class="dvd-case" id="dvd-coding" data-link="Coding.html" data-title="CODING">
-                        <span>CODING</span>
+                    <div class="dvd-case" id="dvd-mystery" data-link="Something.html" data-title="???">
+                        <span>???</span>
                     </div>
                 </div>
             </section>

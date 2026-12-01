@@ -421,16 +421,23 @@ aside {
     background-color: #b47b38;
 }
 
-/* Decorative Mini Rubik's Cube */
+/* Movable Physics Rubik's Cube */
 .mini-rubiks {
     position: absolute;
-    right: 12px;
-    bottom: 4px;
     width: 54px;
     height: 54px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     border: 2px solid #111827;
+    cursor: grab;
+    z-index: 12;
+    box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.mini-rubiks:active {
+    cursor: grabbing;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+    z-index: 55;
 }
 
 .mini-rubiks span {
@@ -457,50 +464,55 @@ aside {
     z-index: 50;
 }
 
-/* Vertical Spines */
-#dvd-rubiks {
-    width: 34px;
-    height: 132px;
-    background-color: #d1d5db;
-    color: #111827;
-    writing-mode: vertical-rl;
-    font-size: 13px;
-}
-
+/* Stacked Horizontal Cases */
 #dvd-math {
-    width: 38px;
-    height: 132px;
+    width: 146px;
+    height: 40px;
     background-color: #67e8f9;
     color: #111827;
-    writing-mode: vertical-rl;
     font-size: 13px;
 }
 
-#dvd-coding {
-    width: 38px;
-    height: 132px;
-    background-color: #60a5fa;
-    color: #1e1b4b;
-    writing-mode: vertical-rl;
-    font-size: 14px;
-    letter-spacing: 1px;
+#dvd-rubiks {
+    width: 146px;
+    height: 36px;
+    background-color: #d1d5db;
+    color: #111827;
+    font-size: 13px;
 }
 
-/* Horizontal Cases */
 #dvd-martial {
-    width: 132px;
-    height: 34px;
+    width: 146px;
+    height: 36px;
     background-color: #fde047;
     color: #111827;
     font-size: 13px;
 }
 
-#dvd-games {
-    width: 132px;
+#dvd-coding {
+    width: 118px;
     height: 36px;
+    background-color: #60a5fa;
+    color: #1e1b4b;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+#dvd-games {
+    width: 118px;
+    height: 38px;
     background-color: #65a30d;
     color: #111827;
+    font-size: 14px;
+}
+
+#dvd-mystery {
+    width: 118px;
+    height: 38px;
+    background-color: #4f46e5;
+    color: #111827;
     font-size: 15px;
+    letter-spacing: 1px;
 }
 
 .dvd-case.inserted {
